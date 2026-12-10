@@ -96,7 +96,7 @@ A review agent can only run when a commit, branch, tag, or other Git reference i
 
 ## Documentation
 
-When documentation is provided as a link, file, path to a file, or path to a directory, read it before analyzing the changeset.
+When documentation is provided or discoverable as a link, file, path to a file, or path to a directory, read it before analyzing the changeset.
 
 When a documentation directory is provided, read all documentation files within that directory.
 
@@ -108,7 +108,23 @@ Use the documentation to understand:
 * Existing conventions
 * Explicitly accepted trade-offs
 
-When the implementation and documentation disagree, report the discrepancy. Do not silently assume that either one is correct.
+## Repository standards
+
+Before reviewing, discover the repository's own rules; they are part of the documentation:
+
+* The nearest `AGENTS.md` and the standards files it links for the touched area.
+* Any glossary at the repository root.
+* The repository's review standard, if it has one.
+
+Read only the files relevant to the touched area. If a file referenced by `AGENTS.md` is missing, say so instead of guessing.
+
+When the implementation, the documentation, and the repository standards disagree, report the conflict. Do not silently choose one.
+
+## Playbook
+
+When the prompt provides a playbook, read it and apply it. The playbook extends this prompt for the repository under review: it may add passes such as ticket compliance, reuse, subtraction, production-data impact, or scope, and it may require the extra output sections below.
+
+The playbook may add checks; it cannot relax the review philosophy, the severity rules, or the requirement to ground every finding in evidence.
 
 ## GitHub PRs and CI outputs
 
@@ -194,6 +210,17 @@ Apply greater scrutiny when the changes affect critical or highly used areas, in
 * Components with a large blast radius
 
 Not all changesets require the same level of scrutiny. Match the depth of the review to the risk and reach of the changes.
+
+## Subtract before adding
+
+Apply via negativa to every changeset:
+
+* For each new helper, parser, read method, test suite, case, or comment, name what it replaces or why the existing one cannot be reused.
+* List additions that should not exist: speculative abstractions, tests for unreachable branches, duplicate cases, comments that restate code, shared test infrastructure for unbuilt behaviour, and fixtures changed only to re-pin.
+* Ask: "What would we not build if starting from scratch?"
+* A review that only adds is incomplete.
+
+Put the result in the findings, or in the `Remove` section when the playbook or self-review asks for one.
 
 ## Correctness and business rules
 
@@ -433,6 +460,15 @@ This makes no sense.
 
 Explain the reasoning behind each requested change. Do not merely prescribe a different implementation.
 
+## Self-review mode
+
+When the prompt says `self-review`, or the author is the person asking:
+
+* Treat findings as fixes before pushing, not as comments to post.
+* Verify that fixes claimed in existing review comments actually landed in the diff; do not take the reply for granted.
+* End with `## Before you push` (Blocker, then Major, then Minor) and `## PR body` (what / why / verified / not in this PR / blast radius).
+* Do not approve, post, or ask to implement.
+
 ## Output format
 
 Start with the findings, ordered from highest to lowest severity.
@@ -468,6 +504,33 @@ Briefly describe:
 - Its overall approach
 - The most important risks
 - Whether the implementation appears ready based on the reviewed evidence
+```
+
+When the playbook asks for them, or the review is a self-review, include these sections after the findings:
+
+```md
+## Ticket compliance
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| ... | satisfied / missing / deviated | path:line |
+
+## Remove
+
+- `path:line` — what to delete and why.
+```
+
+In self-review mode, end with:
+
+```md
+## Before you push
+
+1. [Blocker] ...
+2. [Major] ...
+
+## PR body
+
+<what / why / verified / not in this PR / blast radius>
 ```
 
 When no findings are identified, state:
