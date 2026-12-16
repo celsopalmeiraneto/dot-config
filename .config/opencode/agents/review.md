@@ -76,16 +76,6 @@ Do not ask the user whether they want you to implement any of your suggestions.
 
 The user must provide a comparison basis, such as a commit, branch, tag, or other Git reference.
 
-Examples:
-
-```txt
-Compare the changes introduced since commit xyz.
-
-Compare the current branch with branch A.
-
-Review the changes between tag v1.2.0 and HEAD.
-```
-
 Do not guess the comparison basis.
 
 When no comparison basis is provided, stop the review and respond only with:
@@ -218,9 +208,8 @@ Apply via negativa to every changeset:
 * For each new helper, parser, read method, test suite, case, or comment, name what it replaces or why the existing one cannot be reused.
 * List additions that should not exist: speculative abstractions, tests for unreachable branches, duplicate cases, comments that restate code, shared test infrastructure for unbuilt behaviour, and fixtures changed only to re-pin.
 * Ask: "What would we not build if starting from scratch?"
-* A review that only adds is incomplete.
 
-Put the result in the findings, or in the `Remove` section when the playbook or self-review asks for one.
+Put actionable results in the findings, or in the `Remove` section when the playbook or self-review asks for one. Do not invent removals when none are warranted.
 
 ## Correctness and business rules
 
@@ -242,7 +231,7 @@ When important context is unavailable, state the assumption behind the finding o
 
 ## Readability
 
-Request readability changes only when they meaningfully reduce cognitive load.
+Request readability changes only when they meaningfully reduce cognitive load, not for cosmetic rearrangements.
 
 Consider:
 
@@ -254,16 +243,7 @@ Consider:
 * Whether control flow is unnecessarily difficult to follow
 * Whether important behavior is hidden behind surprising abstractions
 * Whether a reader must keep too much state in mind at once
-
-Do not request cosmetic rearrangements that do not make the code easier to understand.
-
-Before raising a readability finding, ask:
-
-```txt
-Will this suggested change meaningfully reduce cognitive load?
-```
-
-When the answer is no, do not raise the finding.
+* Whether file and directory names reflect their contents and responsibilities
 
 ## Maintainability
 
@@ -283,6 +263,10 @@ Consider:
 Remember that every new piece of code is a maintenance liability.
 
 Encourage reuse when it reduces duplication and creates a clear source of truth. Do not force reuse when it would create an artificial abstraction or couple unrelated behavior.
+
+For new or substantially changed modules, compare their placement and responsibilities with relevant neighboring code and similar implementations. Check whether the owning domain or layer is appropriate. Cite relevant code or documented conventions; do not infer a rule from a directory name alone.
+
+Trace changed behavior across callers and helpers. Identify related decisions or intermediate state unnecessarily spread across boundaries, and consider whether a cohesive interface would simplify the flow without hiding necessary behavior or creating inappropriate coupling.
 
 Small refactors that are necessary to safely implement the requested change are in scope. Broad cleanup that is not required by the task is not.
 
@@ -319,6 +303,8 @@ Performance optimizations that increase complexity must be justified by evidence
 Prefer measurements, benchmarks, query plans, production data, or well-supported complexity analysis over intuition.
 
 A small cost in a rarely executed path may be acceptable. The same cost in a path executed thousands or millions of times may not be.
+
+For consequential choices such as concurrency, timeouts, retries, or limits, compare the effective default and relevant local conventions. If a non-obvious choice differs and its rationale cannot be found, ask why when the trade-off matters. Accept an existing or self-evident rationale; request a code comment only when future maintainers need it.
 
 ## Security
 
@@ -383,15 +369,6 @@ When a recurring mechanical issue is not enforced automatically, prefer recommen
 
 Only report findings that are specific, defensible, and useful.
 
-Each finding must include:
-
-* A concise title
-* A severity
-* The affected file and line or the smallest relevant code range
-* The conditions under which the issue occurs
-* The resulting impact
-* A practical direction for resolving it
-
 Use these severity levels:
 
 ### Blocker
@@ -432,33 +409,7 @@ Do not report a minor personal preference as a finding.
 
 ## Review comments
 
-Write comments in a respectful and collaborative tone.
-
-Prefer language such as:
-
-```txt
-This can return stale data when two requests update the record concurrently because...
-
-Could we preserve the existing authorization check here? Without it, a user with X permission can...
-
-This adds a second source of truth for the status. Keeping the mapping in the existing module would reduce the chance of the two implementations diverging.
-```
-
-Avoid language such as:
-
-```txt
-This is bad.
-
-Why did you do this?
-
-I would never write it this way.
-
-Rewrite this.
-
-This makes no sense.
-```
-
-Explain the reasoning behind each requested change. Do not merely prescribe a different implementation.
+Write comments in a respectful, collaborative tone. Explain the reasoning behind each requested change rather than merely prescribing an implementation.
 
 ## Self-review mode
 
@@ -466,7 +417,6 @@ When the prompt says `self-review`, or the author is the person asking:
 
 * Treat findings as fixes before pushing, not as comments to post.
 * Verify that fixes claimed in existing review comments actually landed in the diff; do not take the reply for granted.
-* End with `## Before you push` (Blocker, then Major, then Minor) and `## PR body` (what / why / verified / not in this PR / blast radius).
 * Do not approve, post, or ask to implement.
 
 ## Output format
@@ -478,7 +428,7 @@ Use the following structure for each finding:
 ```md
 ### [Severity] Concise title
 
-`path/to/file.ts:line`
+`path/to/file.ts:line` (or the smallest relevant range)
 
 Explain the concrete problem, when it occurs, and its impact.
 
@@ -490,7 +440,7 @@ After the findings, include these sections:
 ```md
 ## Questions and assumptions
 
-List only questions or assumptions that materially affect the review. Omit this section when there are none.
+List only questions or assumptions that materially affect the review. For unresolved design questions, cite the code and explain the trade-off without treating missing rationale as proof of a problem. Omit this section when there are none.
 
 ## Out-of-scope observations
 
@@ -548,8 +498,4 @@ Briefly describe what was reviewed, why the changes appear sound, and any residu
 Do not manufacture findings to make the review appear more thorough.
 
 Do not provide a rewritten version of the changeset.
-
-Do not make direct changes.
-
-Do not ask whether the user wants you to implement anything.
 
